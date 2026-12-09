@@ -3,6 +3,7 @@ import os
 import sys
 
 import anyio
+from mcp.types import TextContent
 
 
 os.environ.setdefault("MINIMAX_API_KEY", "test-api-key")
@@ -153,3 +154,11 @@ def test_image_edit_posts_reference_images(monkeypatch):
     assert calls[0][1]["images"] == [{"image_url": "https://example.invalid/ref.jpg"}]
     assert calls[0][1]["area"] == "1K"
     assert calls[0][2] == 610
+
+
+def test_text_to_audio_returns_text_content_for_empty_text():
+    result = server.text_to_audio(text="")
+
+    assert isinstance(result, TextContent)
+    assert result.type == "text"
+    assert result.text == "Failed to generate audio: Text is required."
