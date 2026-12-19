@@ -59,10 +59,29 @@ class MinimaxAPIClient:
             # Check for other HTTP errors
             response.raise_for_status()
             
-            data = response.json()
-            
+            try:
+                data = response.json()
+            except ValueError as e:
+                # A proxy or gateway can return an HTML error page with a
+                # 200 status. Tools only catch MinimaxAPIError, so a raw
+                # ValueError here crashes the tool call instead of being
+                # reported as a failed request.
+                raise MinimaxRequestError(
+                    f"API returned a non-JSON response. Trace-Id: {response.headers.get('Trace-Id')}"
+                ) from e
+            if not isinstance(data, dict):
+                raise MinimaxRequestError(
+                    f"API returned an unexpected response shape: {type(data).__name__}. "
+                    f"Trace-Id: {response.headers.get('Trace-Id')}"
+                )
+
             # Check API-specific error codes (H3 image endpoints omit base_resp on success)
             base_resp = data.get("base_resp")
+            if base_resp is not None and not isinstance(base_resp, dict):
+                raise MinimaxRequestError(
+                    f"API returned an unexpected base_resp shape: {type(base_resp).__name__}. "
+                    f"Trace-Id: {response.headers.get('Trace-Id')}"
+                )
             if base_resp is not None and base_resp.get("status_code") != 0:
                 match base_resp.get("status_code"):
                     case 1004:

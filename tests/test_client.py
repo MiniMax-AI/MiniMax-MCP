@@ -42,3 +42,38 @@ def test_base_resp_error_still_raises(monkeypatch):
         assert "auth failed" in str(exc)
     else:
         raise AssertionError("expected MinimaxAuthError")
+
+
+class _NonJsonResponse(_Response):
+    def json(self):
+        raise ValueError("not json")
+
+
+def test_non_json_response_raises_request_error(monkeypatch):
+    from minimax_mcp.exceptions import MinimaxRequestError
+
+    client = MinimaxAPIClient("test-key", "https://api.example.invalid")
+    monkeypatch.setattr(
+        client.session, "request", lambda method, url, **kwargs: _NonJsonResponse(None)
+    )
+    try:
+        client.post("/v1/t2a_v2", json={})
+    except MinimaxRequestError as exc:
+        assert "non-JSON" in str(exc)
+    else:
+        raise AssertionError("expected MinimaxRequestError")
+
+
+def test_non_dict_response_raises_request_error(monkeypatch):
+    from minimax_mcp.exceptions import MinimaxRequestError
+
+    client = MinimaxAPIClient("test-key", "https://api.example.invalid")
+    monkeypatch.setattr(
+        client.session, "request", lambda method, url, **kwargs: _Response(["unexpected"])
+    )
+    try:
+        client.post("/v1/t2a_v2", json={})
+    except MinimaxRequestError as exc:
+        assert "unexpected response shape" in str(exc)
+    else:
+        raise AssertionError("expected MinimaxRequestError")
