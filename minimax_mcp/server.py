@@ -342,7 +342,8 @@ def generate_video(
                     raise MinimaxRequestError(f"First frame image does not exist: {first_frame_image}")
                 with open(first_frame_image, "rb") as f:
                     image_data = f.read()
-                    first_frame_image = f"data:image/jpeg;base64,{base64.b64encode(image_data).decode('utf-8')}"
+                    mime = mimetypes.guess_type(first_frame_image)[0] or "image/jpeg"
+                    first_frame_image = f"data:{mime};base64,{base64.b64encode(image_data).decode('utf-8')}"
 
         # step1: submit video generation task
         payload = {

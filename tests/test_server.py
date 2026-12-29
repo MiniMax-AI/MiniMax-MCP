@@ -153,3 +153,17 @@ def test_image_edit_posts_reference_images(monkeypatch):
     assert calls[0][1]["images"] == [{"image_url": "https://example.invalid/ref.jpg"}]
     assert calls[0][1]["area"] == "1K"
     assert calls[0][2] == 610
+
+
+def test_generate_video_preserves_png_first_frame(monkeypatch, tmp_path):
+    frame = tmp_path / "frame.png"
+    frame.write_bytes(b"\x89PNG\r\n\x1a\n")
+
+    def fake_post(path, json):
+        assert path == "/v1/video_generation"
+        assert json["first_frame_image"] == "data:image/png;base64,iVBORw0KGgo="
+        return {"task_id": "test-task"}
+
+    monkeypatch.setattr(server.api_client, "post", fake_post)
+    result = server.generate_video(prompt="Pan left", first_frame_image=str(frame), async_mode=True)
+    assert "test-task" in result.text
